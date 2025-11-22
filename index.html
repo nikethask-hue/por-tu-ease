@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <title>Planos & Subscrições – Portuguese Learner</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root{
+      --bg:#f6f8fb; --card:#fff; --text:#1f2a3a; --muted:#607087;
+      --accent:#14A6A6; --accent-soft:#e6f7f7; --ring:rgba(20,166,166,.18);
+      --danger:#e53935; --ok:#4caf50;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Inter,system-ui,Segoe UI,Roboto,Arial,sans-serif;
+      background:var(--bg);color:var(--text)
+    }
+    .wrap{max-width:1024px;margin:auto;padding:32px 20px}
+    header{margin-bottom:18px}
+    h1{font-size:clamp(1.5rem,2.5vw,2rem);margin:0 0 6px}
+    p.lead{color:var(--muted);margin:0 0 18px}
+    .plans{
+      display:grid;
+      grid-template-columns:repeat(3,minmax(0,1fr));
+      gap:16px
+    }
+    @media (max-width:900px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media (max-width:640px){.plans{grid-template-columns:1fr}}
+    .card{
+      background:var(--card);
+      border-radius:16px;
+      padding:18px;
+      box-shadow:0 10px 30px rgba(20,40,60,.06);
+      border:1px solid #eef1f5;
+      position:relative;
+      overflow:hidden
+    }
+    .badge{
+      position:absolute;top:12px;right:-32px;
+      background:var(--accent);color:#fff;
+      padding:6px 48px;
+      transform:rotate(35deg);
+      font-size:.8rem;font-weight:700;letter-spacing:.5px
+    }
+    .title{font-weight:700;font-size:1.1rem;margin-bottom:6px}
+    .price{display:flex;align-items:baseline;gap:6px;margin:4px 0 10px}
+    .price .num{font-size:1.7rem;font-weight:800}
+    .price .per{color:var(--muted);font-size:.9rem}
+    ul.features{
+      list-style:none;margin:10px 0 14px;padding:0;
+      display:flex;flex-direction:column;gap:8px
+    }
+    ul.features li{
+      display:flex;gap:8px;align-items:flex-start
+    }
+    ul.features li::before{
+      content:"✔";
+      display:inline-block;
+      background:var(--accent-soft);color:var(--accent);
+      border-radius:999px;width:20px;height:20px;
+      line-height:20px;text-align:center;font-size:.8rem
+    }
+    .btn{
+      appearance:none;border:0;border-radius:999px;
+      padding:10px 14px;font-weight:700;cursor:pointer;
+      background:var(--accent);color:#fff;
+      box-shadow:0 6px 18px var(--ring);
+      transition:transform .08s
+    }
+    .btn:hover{transform:translateY(-1px)}
+    .btn.secondary{background:#e9eef7;color:#1f2a3a;box-shadow:none}
+    .btn.danger{background:var(--danger)}
+    .btn.ok{background:var(--ok)}
+    .meta{color:var(--muted);font-size:.85rem;margin-top:6px}
+    .toolbar{
+      display:flex;gap:8px;align-items:center;
+      margin:10px 0;flex-wrap:wrap
+    }
+    .pill{
+      background:#eef6ff;color:#225;
+      border-radius:999px;padding:6px 10px;font-size:.85rem
+    }
+    .error{
+      background:#fff3f3;border:1px solid #ffd6d6;
+      color:#b11;padding:10px;border-radius:10px;margin-top:10px
+    }
+    footer{margin-top:24px;color:var(--muted);font-size:.9rem}
+
+    /* ADMIN (privado) */
+    .admin{
+      margin-top:28px;background:#fff;
+      border:1px solid #eef1f5;border-radius:16px;
+      box-shadow:0 8px 24px rgba(0,0,0,.05);padding:16px
+    }
+    .admin h2{margin:0 0 6px;font-size:1.1rem}
+    .admin .hint{color:var(--muted);font-size:.9rem;margin-bottom:12px}
+    .admin .row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+    .admin input[type=password], .admin input[type=text]{
+      padding:10px 12px;border:1px solid #dfe6f2;
+      border-radius:10px;min-width:260px
+    }
+    .admin .table-wrap{overflow:auto;border:1px solid #eef1f5;border-radius:12px}
+    table{border-collapse:collapse;width:100%;min-width:880px}
+    th,td{
+      border-bottom:1px solid #f0f3f9;
+      padding:8px 10px;text-align:left;font-size:.92rem
+    }
+    thead th{position:sticky;top:0;background:#f9fbff;z-index:1}
+    tbody tr:hover{background:#fafcff}
+    td input, td select, td textarea{
+      width:100%;padding:8px;border:1px solid #dfe6f2;
+      border-radius:8px;font-size:.92rem
+    }
+    td input[type=color]{padding:0;height:36px}
+    td textarea{min-height:42px;resize:vertical}
+    .small-note{color:var(--muted);font-size:.85rem;margin-top:6px}
+    .right{margin-left:auto}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Planos & Subscrições</h1>
+      <p class="lead">Escolhe o plano de professor que funciona melhor para a tua turma.</p>
+      <div class="toolbar">
+        <span class="pill" id="status">Planos carregados.</span>
+        <button class="btn secondary right" id="btn-admin">Entrar em modo admin</button>
+      </div>
+    </header>
+
+    <section id="plans" class="plans" aria-live="polite"></section>
+    <div id="error" class="error" style="display:none"></div>
+
+    <!-- ADMIN PRIVADO: Editar Subscrições (só tu) -->
+    <section id="admin" class="admin" style="display:none">
+      <h2>Admin – Editar Subscrições (Privado)</h2>
+      <p class="hint">Edita diretamente aqui. Só tu tens a palavra-passe.</p>
+
+      <div class="row" id="admin-auth-row">
+        <input type="password" id="admin-pass" placeholder="Palavra-passe de admin" />
+        <button class="btn ok" id="admin-login">Desbloquear</button>
+        <span class="small-note">Proteção simples no cliente (para GitHub Pages).</span>
+      </div>
+
+      <div id="admin-panel" style="display:none">
+        <div class="row">
+          <button class="btn" id="admin-add">➕ Adicionar plano</button>
+          <button class="btn ok" id="admin-preview">Atualizar pré-visualização</button>
+          <button class="btn" id="admin-download">💾 Descarregar CSV</button>
+          <button class="btn danger" id="admin-clear">Repor planos iniciais</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>plano</th>
+                <th>preco</th>
+                <th>moeda</th>
+                <th>periodo</th>
+                <th>destaques (separa por ;)</th>
+                <th>badge</th>
+                <th>cor</th>
+                <th>link</th>
+                <th>ativo</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="admin-body"></tbody>
+          </table>
+        </div>
+        <p class="small-note">Dica: mantém 2–5 destaques curtos. Ex.: “Jogos diários; Perguntas de vocabulário; Conta professor”.</p>
+      </div>
+    </section>
+
+    <footer id="stamp">Última atualização: —</footer>
+  </div>
+
+  <script>
+    // 🔐 ADMIN CONFIG – change this to your password
+    const ADMIN_PASS = "define-a-tua-palavra-passe-aqui";
+    const ADMIN_KEY  = "pl_admin_unlocked_v2";
+
+    const elPlans  = document.getElementById("plans");
+    const elStatus = document.getElementById("status");
+    const elError  = document.getElementById("error");
+    const elStamp  = document.getElementById("stamp");
+
+    // ADMIN elements
+    const adminSection = document.getElementById("admin");
+    const btnAdmin     = document.getElementById("btn-admin");
+    const adminAuthRow = document.getElementById("admin-auth-row");
+    const adminPass    = document.getElementById("admin-pass");
+    const adminLogin   = document.getElementById("admin-login");
+    const adminPanel   = document.getElementById("admin-panel");
+    const adminBody    = document.getElementById("admin-body");
+    const adminAdd     = document.getElementById("admin-add");
+    const adminPreview = document.getElementById("admin-preview");
+    const adminDownload= document.getElementById("admin-download");
+    const adminClear   = document.getElementById("admin-clear");
+
+    // ---------- INITIAL DATA: Teacher Basic & Teacher Pro ----------
+    const initialPlans = [
+      {
+        plano: "Teacher Basic",
+        preco: "15",
+        moeda: "$",
+        periodo: "mês",
+        destaques: [
+          "Acesso a jogos básicos",
+          "Perguntas de vocabulário",
+          "Conta professor individual"
+        ],
+        badge: "",
+        cor: "#14A6A6",
+        link: "#",
+        ativo: true
+      },
+      {
+        plano: "Teacher Pro",
+        preco: "20",
+        moeda: "€",
+        periodo: "mês",
+        destaques: [
+          "Todos os jogos e modos",
+          "Gestão de turmas",
+          "Relatórios básicos de progresso"
+        ],
+        badge: "Popular",
+        cor: "#8A63F9",
+        link: "#",
+        ativo: true
+      }
+    ];
+
+    let plansDataOriginal = JSON.parse(JSON.stringify(initialPlans));
+    let plansDataWorking  = JSON.parse(JSON.stringify(initialPlans));
+
+    // ---------- RENDER PUBLIC PLANS ----------
+    function planCard(p){
+      const colorStyle = p.cor
+        ? `style="--accent:${p.cor};--accent-soft:${hexToSoft(p.cor)};--ring:${hexToRing(p.cor)}"`
+        : "";
+      const badge = p.badge
+        ? `<div class="badge">${escapeHTML(p.badge)}</div>`
+        : "";
+      const feats = (p.destaques || [])
+        .map(f=>`<li>${escapeHTML(f)}</li>`).join("");
+      const price = `
+        <div class="price">
+          <span class="num">${escapeHTML(p.moeda)} ${escapeHTML(p.preco)}</span>
+          <span class="per">/${escapeHTML(p.periodo)}</span>
+        </div>
+      `;
+      return `
+        <article class="card" ${colorStyle} role="region" aria-label="${escapeHTML(p.plano)}">
+          ${badge}
+          <div class="title">${escapeHTML(p.plano)}</div>
+          ${price}
+          <ul class="features">${feats}</ul>
+          <a href="${escapeAttr(p.link)}" class="btn" rel="nofollow noopener">Subscrever</a>
+          <div class="meta">Cancela quando quiseres.</div>
+        </article>
+      `;
+    }
+
+    function renderPublic(data){
+      const active = data.filter(p=>p.ativo);
+      elPlans.innerHTML = active.map(planCard).join("");
+      elStatus.textContent = `Planos ativos: ${active.length}`;
+      elStamp.textContent  = "Última atualização: " + new Date().toLocaleString("pt-PT");
+    }
+
+    // ---------- COLOR HELPERS ----------
+    function hexToSoft(hex){
+      try { const {r,g,b}=hexToRGB(hex); return `rgba(${r},${g},${b},.12)`;}
+      catch { return "rgba(20,166,166,.08)"; }
+    }
+    function hexToRing(hex){
+      try { const {r,g,b}=hexToRGB(hex); return `rgba(${r},${g},${b},.18)`;}
+      catch { return "rgba(20,166,166,.18)"; }
+    }
+    function hexToRGB(hex){
+      const s = hex.replace("#","");
+      if(!(s.length===3||s.length===6)) throw 0;
+      const n = s.length===3 ? s.split("").map(x=>x+x).join("") : s;
+      return {
+        r:parseInt(n.slice(0,2),16),
+        g:parseInt(n.slice(2,4),16),
+        b:parseInt(n.slice(4,6),16)
+      };
+    }
+    function escapeHTML(s){
+      return (s??"").replace(/[&<>"']/g,m=>({
+        "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"
+      }[m]));
+    }
+    function escapeAttr(s){ return escapeHTML(s); }
+
+    // ---------- ADMIN LOGIC ----------
+    btnAdmin.addEventListener("click", ()=>{
+      adminSection.style.display = "block";
+      window.scrollTo({top: document.body.scrollHeight, behavior:"smooth"});
+    });
+
+    adminLogin.addEventListener("click", ()=>{
+      if(adminPass.value === ADMIN_PASS){
+        localStorage.setItem(ADMIN_KEY,"1");
+        showAdmin();
+      } else {
+        alert("Palavra-passe errada.");
+      }
+    });
+
+    function showAdmin(){
+      adminAuthRow.style.display = "none";
+      adminPanel.style.display   = "block";
+      fillAdminTable();
+    }
+
+    function fillAdminTable(){
+      adminBody.innerHTML = "";
+      plansDataWorking.forEach((p, i)=>{
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><input type="text" value="${escapeAttr(p.plano)}" data-k="plano"></td>
+          <td><input type="text" value="${escapeAttr(p.preco)}" data-k="preco"></td>
+          <td><input type="text" value="${escapeAttr(p.moeda)}" data-k="moeda" placeholder="€"></td>
+          <td><input type="text" value="${escapeAttr(p.periodo)}" data-k="periodo" placeholder="mês"></td>
+          <td><textarea data-k="destaques">${escapeHTML((p.destaques||[]).join("; "))}</textarea></td>
+          <td><input type="text" value="${escapeAttr(p.badge)}" data-k="badge" placeholder="Popular"></td>
+          <td><input type="color" value="${escapeAttr(p.cor || "#14A6A6")}" data-k="cor"></td>
+          <td><input type="text" value="${escapeAttr(p.link)}" data-k="link" placeholder="https://... ou mailto:"></td>
+          <td>
+            <select data-k="ativo">
+              <option value="true"  ${p.ativo ? "selected":""}>TRUE</option>
+              <option value="false" ${!p.ativo ? "selected":""}>FALSE</option>
+            </select>
+          </td>
+          <td><button class="btn danger" data-del="${i}">Apagar</button></td>
+        `;
+        adminBody.appendChild(tr);
+      });
+
+      // update handlers
+      adminBody.querySelectorAll("input,textarea,select").forEach(inp=>{
+        inp.addEventListener("input", (e)=>{
+          const tr  = e.target.closest("tr");
+          const idx = Array.from(adminBody.children).indexOf(tr);
+          const key = e.target.dataset.k;
+          let val   = e.target.value;
+          if(key==="ativo"){ val = (val==="true"); }
+          if(key==="destaques"){
+            plansDataWorking[idx][key] = val.split(";").map(s=>s.trim()).filter(Boolean);
+          } else {
+            plansDataWorking[idx][key] = val;
+          }
+        });
+      });
+
+      adminBody.querySelectorAll("button[data-del]").forEach(btn=>{
+        btn.addEventListener("click", (e)=>{
+          const i = parseInt(e.target.getAttribute("data-del"));
+          if(confirm("Apagar este plano?")){
+            plansDataWorking.splice(i,1);
+            fillAdminTable();
+          }
+        });
+      });
+    }
+
+    adminAdd.addEventListener("click", ()=>{
+      plansDataWorking.push({
+        plano:"Novo plano", preco:"0", moeda:"€", periodo:"mês",
+        destaques:["Exemplo 1","Exemplo 2"], badge:"",
+        cor:"#14A6A6", link:"#", ativo:true
+      });
+      fillAdminTable();
+    });
+
+    adminPreview.addEventListener("click", ()=>{
+      renderPublic(plansDataWorking);
+      window.scrollTo({top:0, behavior:"smooth"});
+    });
+
+    adminDownload.addEventListener("click", ()=>{
+      const csv = toCSV(plansDataWorking);
+      const blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+      const url  = URL.createObjectURL(blob);
+      const a    = document.createElement("a");
+      a.href = url;
+      a.download = "planos_subscricoes.csv";
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    adminClear.addEventListener("click", ()=>{
+      if(confirm("Voltar aos planos iniciais (Teacher Basic / Teacher Pro)?")){
+        plansDataWorking  = JSON.parse(JSON.stringify(plansDataOriginal));
+        fillAdminTable();
+        renderPublic(plansDataWorking);
+      }
+    });
+
+    // CSV generator just for the Download button (local only)
+    function toCSV(data){
+      const header = ["plano","preco","moeda","periodo","destaques","badge","cor","link","ativo"];
+      const escape = (s)=> {
+        const str = (s ?? "").toString();
+        if (/[",\n]/.test(str)) return `"${str.replace(/"/g,'""')}"`;
+        return str;
+      };
+      const lines = [header.join(",")];
+      data.forEach(p=>{
+        const row = [
+          escape(p.plano),
+          escape(p.preco),
+          escape(p.moeda),
+          escape(p.periodo),
+          escape((p.destaques||[]).join("; ")),
+          escape(p.badge),
+          escape(p.cor),
+          escape(p.link),
+          escape(p.ativo ? "TRUE" : "FALSE"),
+        ].join(",");
+        lines.push(row);
+      });
+      return lines.join("\n");
+    }
+
+    // ---------- INIT ----------
+    renderPublic(plansDataWorking);
+    if(localStorage.getItem(ADMIN_KEY)==="1"){ showAdmin(); }
+  </script>
+</body>
+</html>
